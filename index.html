@@ -253,13 +253,13 @@ body{background:var(--bg);color:var(--k);font-family:var(--fb);
 <div class="workers" id="workers"></div>
 
 <div class="actrow">
-  <button class="btn bd" onclick="saveWeek()">Save Week</button>
+  <button class="btn bd" id="savebtn" onclick="saveWeek()">Save Week</button>
   <button class="btn" onclick="addWorker()">+ Add Worker</button>
   <button class="btn" id="printbtn" onclick="printSheet()">🖨 Print</button>
   <button class="btn" onclick="openExport()">Export Code</button>
 </div>
 
-<div id="ver">Version 8 – crew sync with your corrections (Dec 6)</div>
+<div id="ver">Version 9 – Print button fix (Dec 6)</div>
 <div class="notes">
   <div class="nhdr">
     <span>📝 Notes / Remarques</span>
@@ -753,7 +753,7 @@ function saveWeek(){
   localStorage.setItem('wm_last_key',key);
   renderSaved();
   if(window.crewPush)crewPush();
-  const btn=event.target;btn.textContent='Saved ✓';
+  const btn=document.getElementById('savebtn');if(!btn)return;btn.textContent='Saved ✓';
   setTimeout(()=>btn.textContent='Save Week',1600);
 }
 function loadWeek(raw){
