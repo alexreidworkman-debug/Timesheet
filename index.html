@@ -259,7 +259,7 @@ body{background:var(--bg);color:var(--k);font-family:var(--fb);
   <button class="btn" onclick="openExport()">Export Code</button>
 </div>
 
-<div id="ver">Version 10 – Print fix (Dec 6)</div>
+<div id="ver">Version 11 – PDF share fix (Dec 6)</div>
 <div class="notes">
   <div class="nhdr">
     <span>📝 Notes / Remarques</span>
@@ -994,12 +994,32 @@ function printSheet(){
     }catch(e){alert('Print did not start. Tap Share / Save PDF instead.');}
   };
   document.getElementById('pvs').onclick=async()=>{
-    const file=new File([html],'Workman-Timesheet.html',{type:'text/html'});
+    const btn=document.getElementById('pvs');const old=btn.textContent;
+    const loadJS=src=>new Promise((res,rej)=>{if(document.querySelector('script[src="'+src+'"]'))return res();const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=()=>rej(new Error('load '+src));document.head.appendChild(e);});
     try{
-      if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Workman Timesheet'});return;}
-    }catch(e){if(e&&e.name==='AbortError')return;}
-    const w=window.open(URL.createObjectURL(new Blob([html],{type:'text/html'})),'_blank');
-    if(!w)alert('Could not open. Try the Print button.');
+      btn.textContent='Making PDF…';btn.disabled=true;
+      await loadJS('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+      await loadJS('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+      const doc=fr.contentDocument; const body=doc.body;
+      const cv=await html2canvas(body,{scale:2,backgroundColor:'#ffffff',useCORS:true,windowWidth:Math.max(body.scrollWidth,800)});
+      const {jsPDF}=window.jspdf; const pdf=new jsPDF({unit:'pt',format:'letter'});
+      const pw=pdf.internal.pageSize.getWidth(), ph=pdf.internal.pageSize.getHeight(), m=24;
+      const iw=pw-2*m, ratio=iw/cv.width, pageHpx=Math.floor((ph-2*m)/ratio);
+      for(let y=0,p=0;y<cv.height;y+=pageHpx,p++){
+        const h=Math.min(pageHpx,cv.height-y);
+        const c=document.createElement('canvas');c.width=cv.width;c.height=h;
+        const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,h);g.drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
+        if(p>0)pdf.addPage();
+        pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',m,m,iw,h*ratio);
+      }
+      const blob=pdf.output('blob');
+      const file=new File([blob],'Workman-Timesheet.pdf',{type:'application/pdf'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Workman Timesheet'});}
+      else{const u=URL.createObjectURL(blob);const w=window.open(u,'_blank');if(!w){location.href=u;}}
+    }catch(e){
+      if(e&&e.name==='AbortError'){}
+      else alert('Could not make the PDF ('+(e&&e.message||e)+'). Check your internet and try again.');
+    }finally{btn.textContent=old;btn.disabled=false;}
   };
 }
 function x(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
