@@ -259,7 +259,7 @@ body{background:var(--bg);color:var(--k);font-family:var(--fb);
   <button class="btn" onclick="openExport()">Export Code</button>
 </div>
 
-<div id="ver">Version 7 – automatic crew sync (Dec 6)</div>
+<div id="ver">Version 8 – crew sync with your corrections (Dec 6)</div>
 <div class="notes">
   <div class="nhdr">
     <span>📝 Notes / Remarques</span>
@@ -1069,9 +1069,31 @@ async function pushPick(c){
   Object.keys(wk).forEach(k=>{f[k]={arrayValue:{values:wk[k].map(n=>({stringValue:n}))}};});
   await fbReq('/pick/'+c.k,'PATCH',{fields:{name:{stringValue:c.name},weeks:{mapValue:{fields:f}}}});
 }
+function workerContent(rec,name){
+  const lc=name.toLowerCase(),st=rec.ST,w=(st.workers||[]).find(x=>String(x.name).trim().toLowerCase()===lc);if(!w)return null;
+  const rows=w.rows.map(r=>({proj:String(r.proj||''),hrs:Array.from({length:7},(_,d)=>String((r.hrs||[])[d]||''))}));
+  const jobs=[];Object.keys(st.mats||{}).forEach(k=>{const e=st.mats[k],wb=e.wby||[];
+    const work=(e.work||[]).filter((t,n)=>String(wb[n]||'').toLowerCase()===lc),items=(e.items||[]).filter(it=>String(it.by||'').toLowerCase()===lc).map(it=>it.t);
+    if(work.length||items.length)jobs.push({proj:e.n,work:work,items:items});});
+  return {rows:rows,jobs:jobs};
+}
+function lastMap(){try{return JSON.parse(localStorage.getItem('wm_fb_last')||'{}');}catch(e){return {};}}
+async function pushCorrections(){
+  const wk=sunKey(woff);const all=JSON.parse(localStorage.getItem('wm_v5')||'[]'),rec=all.find(w=>w.key===wk);if(!rec)return 0;
+  const last=lastMap(),seen=JSON.parse(localStorage.getItem('wm_fb_seen')||'{}');let n=0;
+  for(const c of CREW){if(!c.active)continue;const ct=workerContent(rec,c.name);if(!ct)continue;
+    const sig=JSON.stringify(ct),id=c.k+'/'+wk;
+    if(last[id]===undefined){last[id]=sig;continue;} // nothing from this employee yet
+    if(last[id]===sig)continue;
+    const at=new Date().toISOString(),p={v:1,by:'alex',worker:c.name,weekKey:wk,rows:ct.rows,jobs:ct.jobs,at:at};
+    await fbReq('/sheets/'+c.k+'/weeks/'+wk,'PATCH',{fields:{json:{stringValue:JSON.stringify(p)},updated:{stringValue:at}}});
+    last[id]=sig;seen[id]=at;n++;}
+  localStorage.setItem('wm_fb_last',JSON.stringify(last));localStorage.setItem('wm_fb_seen',JSON.stringify(seen));return n;
+}
 async function crewPush(){
   if(!FA)return;
-  try{if(!CREW.length)await crewLoad();for(const c of CREW)if(c.active)await pushPick(c);crewMsg='Project names sent to your crew ✓';}
+  try{if(!CREW.length)await crewLoad();for(const c of CREW)if(c.active)await pushPick(c);
+    const n=await pushCorrections();crewMsg='Project names sent to your crew ✓'+(n?' Your corrections were sent to '+n+' employee(s).':'');}
   catch(e){crewMsg='Could not send project names: '+e.message;}
   renderCrew();
 }
@@ -1108,8 +1130,10 @@ async function crewSyncNow(quiet){
       const upd=(d.fields.updated||{}).stringValue||'';if(seen[k+'/'+wk]===upd)continue;
       let p;try{p=JSON.parse(d.fields.json.stringValue);}catch(e){continue;}
       if(!nm[k])continue; // removed employee
+      if(p.by==='alex'){seen[k+'/'+wk]=upd;continue;}
       p.worker=nm[k];p.weekKey=wk;
-      try{importCrew(p);seen[k+'/'+wk]=upd;n++;if(names.indexOf(nm[k])<0)names.push(nm[k]);}catch(e){}
+      try{importCrew(p);seen[k+'/'+wk]=upd;n++;
+        try{const rec=JSON.parse(localStorage.getItem('wm_v5')||'[]').find(w=>w.key===wk);const ct=rec&&workerContent(rec,nm[k]);if(ct){const lm=lastMap();lm[k+'/'+wk]=JSON.stringify(ct);localStorage.setItem('wm_fb_last',JSON.stringify(lm));}}catch(e){}if(names.indexOf(nm[k])<0)names.push(nm[k]);}catch(e){}
     }
     localStorage.setItem('wm_fb_seen',JSON.stringify(seen));
     if(!quiet||n)crewMsg=n?('New from crew: '+names.join(', ')+' ✓'):'Up to date ✓ '+new Date().toLocaleTimeString('en-CA',{hour:'numeric',minute:'2-digit'});
