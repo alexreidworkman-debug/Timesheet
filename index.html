@@ -259,7 +259,7 @@ body{background:var(--bg);color:var(--k);font-family:var(--fb);
   <button class="btn" onclick="openExport()">Export Code</button>
 </div>
 
-<div id="ver">Version 9 – Print button fix (Dec 6)</div>
+<div id="ver">Version 10 – Print fix (Dec 6)</div>
 <div class="notes">
   <div class="nhdr">
     <span>📝 Notes / Remarques</span>
@@ -978,9 +978,20 @@ function printSheet(){
   const fr=document.getElementById('pvf'); fr.srcdoc=html;
   document.getElementById('pvc').onclick=()=>ov.remove();
   document.getElementById('pvp').onclick=()=>{
-    try{fr.contentWindow.focus();fr.contentWindow.print();}catch(e){
-      const w=window.open('','_blank'); if(w){w.document.write(html);w.document.close();setTimeout(()=>w.print(),400);}
-      else alert('Print is blocked. Tap Share / Save PDF instead.');}
+    try{
+      const dp=new DOMParser().parseFromString(html,'text/html');
+      let box=document.getElementById('pvdoc'); if(box)box.remove();
+      box=document.createElement('div'); box.id='pvdoc';
+      const st=document.createElement('style');
+      st.textContent='#pvdoc{display:none}@media print{body.pvprinting>*:not(#pvdoc){display:none!important}body.pvprinting #pvdoc{display:block!important;position:static!important}}'+Array.from(dp.querySelectorAll('style')).map(e=>e.textContent.replace(/(^|\})\s*(html|body)\s*\{/g,'$1 #pvdoc{')).join('\n');
+      box.appendChild(st);
+      const inner=document.createElement('div'); inner.innerHTML=dp.body.innerHTML; box.appendChild(inner);
+      document.body.appendChild(box);
+      document.body.classList.add('pvprinting');
+      const done=()=>{document.body.classList.remove('pvprinting');window.removeEventListener('afterprint',done);};
+      window.addEventListener('afterprint',done);
+      setTimeout(()=>{window.print();setTimeout(done,60000);},150);
+    }catch(e){alert('Print did not start. Tap Share / Save PDF instead.');}
   };
   document.getElementById('pvs').onclick=async()=>{
     const file=new File([html],'Workman-Timesheet.html',{type:'text/html'});
