@@ -197,6 +197,37 @@ body{background:var(--bg);color:var(--k);font-family:var(--fb);
   .pname input{border-bottom:.4px solid #ccc!important;}
 }
 </style>
+<style>button,.btn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;cursor:pointer}#ver{text-align:center;font-size:11px;color:#888;padding:4px}
+.mats{margin:14px 12px 0;background:var(--white);border:2px solid var(--k);border-radius:10px;overflow:hidden}
+.mats .nhdr{flex-wrap:wrap;gap:6px}
+.mhint{font-size:.7rem;color:#666;padding:8px 12px;border-bottom:1px solid var(--bdr);line-height:1.4}
+.mjob{padding:10px 12px;border-bottom:1px solid var(--bdr)}
+.mjob:last-child{border-bottom:none}
+.mjn{font-weight:700;font-size:.9rem;margin-bottom:6px}
+.mit{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.82rem;padding:5px 0;border-bottom:1px dotted #ccc}
+.mit button{border:none;background:none;font-size:1.1rem;color:#a00;min-width:34px;min-height:34px}
+.mrow{display:flex;gap:6px;margin-top:8px}
+.mrow input{flex:1;min-width:0;font-size:16px;padding:9px;border:1.5px solid var(--k);border-radius:6px;font-family:var(--fb)}
+.mrow button{font-family:var(--fm);font-size:.68rem;font-weight:700;padding:0 12px;min-height:40px;border:1.5px solid var(--k);border-radius:6px;background:var(--white);color:var(--k)}
+.mrow button.on{border-color:#c00;color:#c00}
+.mtot{margin-top:8px;padding:8px 10px;border:1.5px solid var(--k);border-radius:6px;font-size:.84rem;line-height:1.6}
+.mtot b{font-family:var(--fm);font-size:.62rem;letter-spacing:1px;display:block}
+.yr{border:1px solid var(--bdr);border-radius:7px;background:var(--white);margin-bottom:8px}
+.yr>summary{padding:11px 12px;font-weight:700;font-size:.85rem;cursor:pointer}
+.yrb{padding:0 8px 8px;display:flex;flex-direction:column;gap:6px}
+.yact{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.yact .btn{font-size:.62rem;padding:7px 10px}
+#langbtn{margin-right:6px}
+.msec{font-family:var(--fm);font-size:.62rem;font-weight:700;letter-spacing:1px;margin:10px 0 4px;color:#444}
+.wk{font-size:.84rem;padding:4px 0;border-bottom:1px dotted #ccc;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.wk button{border:none;background:none;font-size:1.1rem;color:#a00;min-width:34px;min-height:34px}
+.mjob details summary{font-size:.7rem;color:#666;margin-top:6px}
+.mo{border:1px solid var(--bdr);border-radius:7px;margin:6px 0;background:#fafafa}
+.mo>summary{padding:8px 10px;font-weight:700;font-size:.8rem}
+.mo .sitem{margin:0 6px 6px}
+#yeb{display:none;margin:10px 12px;padding:12px;border:2px solid var(--k);border-radius:10px;background:#fff;font-size:.85rem;line-height:1.5}
+#yeb.on{display:block}
+</style>
 </head>
 <body>
 
@@ -217,22 +248,26 @@ body{background:var(--bg);color:var(--k);font-family:var(--fb);
   <button class="idis" onclick="dismissBanner()">✕</button>
 </div>
 
+<div id="yeb"></div>
 <div class="wklbl" id="wklbl"></div>
 <div class="workers" id="workers"></div>
 
 <div class="actrow">
   <button class="btn bd" onclick="saveWeek()">Save Week</button>
   <button class="btn" onclick="addWorker()">+ Add Worker</button>
-  <button class="btn" onclick="window.print()">🖨 Print</button>
+  <button class="btn" id="printbtn" onclick="printSheet()">🖨 Print</button>
   <button class="btn" onclick="openExport()">Export Code</button>
 </div>
 
+<div id="ver">Version 7 – automatic crew sync (Dec 6)</div>
 <div class="notes">
   <div class="nhdr">
     <span>📝 Notes / Remarques</span>
+    <div style="display:flex;align-items:center">
+    <button class="micbtn" id="langbtn" onclick="toggleLang()">EN</button>
     <button class="micbtn" id="micbtn" onclick="toggleMic()">
       <span class="mdot"></span><span id="miclbl">Speak</span>
-    </button>
+    </button></div>
   </div>
   <div class="day-btns" id="dayBtns"></div>
   <textarea id="notestxt" placeholder="Tap a day button above to add notes for that day, or just type here…"
@@ -240,9 +275,19 @@ body{background:var(--bg);color:var(--k);font-family:var(--fb);
   <div class="notes-print" id="notesprint" style="display:none"></div>
 </div>
 
+<div class="mats">
+  <div class="nhdr"><span>🧰 Jobs: Work done &amp; Materials</span><button class="micbtn" onclick="copyForClaude()" id="cpbtn">Copy for Claude</button></div>
+  <div class="mhint">One box per client (from the project names above). <b>Work done:</b> tap 🎤 and say what you did; it is cleaned up and listed. <b>Materials:</b> say one item at a time, like “2 rolls of tape”. Same words are added together, so you see only the totals.</div>
+  <div id="matlist"></div>
+</div>
+
+<div class="saved" id="crewbox"></div>
+
 <div class="saved">
   <div class="savttl">Saved Weeks</div>
   <div class="savlist" id="savlist"></div>
+  <div style="margin-top:8px"><button class="btn" onclick="document.getElementById('impf').click()">Import file</button> <button class="btn" onclick="pasteCrew()">Paste employee code</button>
+  <input type="file" id="impf" accept=".json,.txt,text/plain,application/json" style="display:none" onchange="importBackup(this)"></div>
 </div>
 
 <div class="mbg" id="expmodal">
@@ -310,13 +355,14 @@ function shiftWeek(d){
     ST=saved.ST;
     ST.workers.forEach(w=>{while(w.rows.length<N_ROWS)w.rows.push({proj:'',hrs:Array(7).fill('')});});
   } else {
-    ST={workers:ST.workers.map(w=>({name:w.name,rows:mkRows()})),notes:''};
+    ST={workers:ST.workers.map(w=>({name:w.name,rows:mkRows()})),notes:'',mats:{}};
   }
   updateWeekUI();render();
 }
 
 // ── Render ────────────────────────────────────────────────────
 function render(){
+  ST.mats=ST.mats||{};
   const wrap=document.getElementById('workers');
   wrap.innerHTML='';
   ST.workers.forEach((w,wi)=>{
@@ -354,7 +400,7 @@ function render(){
       g.innerHTML+=`<div class="pname">
         <input type="text" inputmode="text"
           value="${x(row.proj)}" placeholder="Project / client"
-          oninput="ST.workers[${wi}].rows[${ri}].proj=this.value">
+          oninput="ST.workers[${wi}].rows[${ri}].proj=this.value" onchange="renderMats()">
       </div>`;
 
       // Hour cells per day
@@ -391,6 +437,7 @@ function render(){
     autoGrow(ta);
   }
   renderDayButtons();
+  renderMats();
 }
 
 function setH(wi,ri,di,val){
@@ -477,27 +524,219 @@ function insertDayStamp(dayIndex){
   renderDayButtons();
 }
 
-// ── Voice notes ───────────────────────────────────────────────
-let recog=null,recogOn=false;
-function toggleMic(){
+// ── Voice (shared by Notes and Materials) ─────────────────────
+function getLang(){try{return localStorage.getItem('wm_lang')||'en-CA';}catch(e){return 'en-CA';}}
+function updLang(){const b=document.getElementById('langbtn');if(b)b.textContent=getLang()==='fr-CA'?'FR':'EN';}
+function toggleLang(){
+  const n=getLang()==='en-CA'?'fr-CA':'en-CA';
+  try{localStorage.setItem('wm_lang',n);}catch(e){}
+  updLang();
+  if(REC){const id=RECID,f=RECF,s=RECS;stopDictation();setTimeout(()=>startDictation(id,f,s),400);}
+}
+let REC=null,RECID=null,RECWANT=false,RECF=null,RECS=null;
+function stopDictation(){RECWANT=false;const r=REC;REC=null;RECID=null;try{r&&r.stop();}catch(e){}}
+function startDictation(id,onFinal,onState){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){alert('Voice notes work in Safari on iPhone.');return;}
-  if(recogOn){recog.stop();return;}
-  // Focus notes and let user dictate freely
-  document.getElementById('notestxt').focus();
-  recog=new SR();
-  recog.lang='en-CA';recog.continuous=true;recog.interimResults=false;
-  recog.onstart=()=>{recogOn=true;document.getElementById('micbtn').classList.add('on');document.getElementById('miclbl').textContent='Stop';};
-  recog.onresult=e=>{
-    const t=Array.from(e.results).map(r=>r[0].transcript).join(' ');
-    const ta=document.getElementById('notestxt');
-    ta.value=(ta.value?ta.value+' ':'')+t;ST.notes=ta.value;
-    autoGrow(ta);
-    document.getElementById('notesprint').textContent=ta.value;
+  if(!SR){alert('Voice needs Safari on iPhone. You can also use the microphone key on the iPhone keyboard.');return;}
+  if(REC&&RECID===id){stopDictation();return;}
+  if(REC)stopDictation();
+  RECID=id;RECF=onFinal;RECS=onState;RECWANT=true;onState(true);
+  const go=()=>{
+    const r=new SR();REC=r;
+    r.lang=getLang();r.continuous=true;r.interimResults=false;r.maxAlternatives=1;
+    r.onresult=e=>{
+      // only NEW final phrases (fixes repeated text)
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        if(e.results[i].isFinal){const t=e.results[i][0].transcript.trim();if(t)onFinal(t);}
+      }
+    };
+    r.onerror=ev=>{
+      if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){
+        RECWANT=false;alert('The microphone is blocked. Check Settings > Safari > Microphone, and that Dictation is on in Settings > General > Keyboard.');
+      }
+    };
+    r.onend=()=>{
+      if(RECWANT&&REC===r){setTimeout(()=>{if(RECWANT&&REC===r)go();},250);}
+      else{onState(false);if(REC===r){REC=null;RECID=null;}}
+    };
+    try{r.start();}catch(e){}
   };
-  recog.onend=()=>{recogOn=false;document.getElementById('micbtn').classList.remove('on');document.getElementById('miclbl').textContent='Speak';};
-  recog.onerror=()=>recog.stop();
-  recog.start();
+  go();
+}
+function fixSpeech(t){
+  t=t.replace(/\b(new line|nouvelle ligne)\b/gi,'\n')
+     .replace(/\s*\b(period|full stop|point final)\b/gi,'.')
+     .replace(/\s*\b(comma|virgule)\b/gi,',')
+     .replace(/\s+([.,!?;:])/g,'$1');
+  return t.replace(/(^|[.!?]\s+|\n)([a-zà-ÿ])/g,(m,p,c)=>p+c.toUpperCase());
+}
+function toggleMic(){
+  startDictation('notes',t=>{
+    const ta=document.getElementById('notestxt');
+    const add=fixSpeech(t);
+    const sep=(!ta.value||/\s$/.test(ta.value))?'':' ';
+    ta.value+=sep+add;ST.notes=ta.value;autoGrow(ta);
+    document.getElementById('notesprint').textContent=ta.value;
+  },on=>{
+    document.getElementById('micbtn').classList.toggle('on',on);
+    document.getElementById('miclbl').textContent=on?'Stop':'Speak';
+  });
+}
+updLang();
+
+// ── Materials per job ─────────────────────────────────────────
+const DAYMAP={sun:'SUN',lun:'MON',mon:'MON',tue:'TUE',mar:'TUE',wed:'WED',mer:'WED',thu:'THU',jeu:'THU',fri:'FRI',ven:'FRI',sat:'SAT',sam:'SAT',dim:'SUN'};
+const DAYRE=/^(?:on\s+|le\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday|dimanche|lundi|mardi|mercredi|jeudi|vendredi|samedi|sun|mon|tues|tue|wed|thurs|thur|thu|fri|sat)\b[\s:,\-–—]*/i;
+const NUMW={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,dozen:12,un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,sept:7,huit:8,neuf:9,dix:10};
+function singular(w){
+  if(w.length>3){
+    if(/ies$/.test(w))return w.slice(0,-3)+'y';
+    if(/(xes|ches|shes|sses)$/.test(w))return w.slice(0,-2);
+    if(/s$/.test(w)&&!/(ss|us|is)$/.test(w))return w.slice(0,-1);
+  }
+  return w;
+}
+function fmtQ(n){return String(Math.round(n*100)/100);}
+function parseMat(raw){
+  let s=String(raw||'').trim().replace(/\s+/g,' ').replace(/[.!]+$/,'');
+  if(!s)return null;
+  let d='';const m=s.match(DAYRE);
+  if(m){d=DAYMAP[m[1].toLowerCase().slice(0,3)]||'';s=s.slice(m[0].length).trim();}
+  if(!s)return null;
+  let q=1,name=s,mm;
+  if((mm=s.match(/^(\d+(?:[.,]\d+)?)(?:\s*(?:x|×)\s+|\s+)(.+)$/i))){q=pf(mm[1]);name=mm[2];}
+  else if((mm=s.match(/^([a-zà-ÿ]+)\s+(.+)$/i))&&NUMW[mm[1].toLowerCase()]!==undefined){q=NUMW[mm[1].toLowerCase()];name=mm[2];}
+  else if((mm=s.match(/^(.+?)\s*(?:x|×)\s*(\d+)$/i))){name=mm[1];q=pf(mm[2]);}
+  name=name.trim();
+  const key=name.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,'').split(' ').filter(Boolean).map(singular).join(' ');
+  return {d,q,name,key};
+}
+function jobKey(n){return String(n||'').trim().toLowerCase().replace(/\s+/g,' ');}
+function matsJobs(){
+  const seen=new Map();
+  ST.workers.forEach(w=>w.rows.forEach(r=>{const k=jobKey(r.proj);if(k&&!seen.has(k))seen.set(k,r.proj.trim());}));
+  Object.keys(ST.mats||{}).forEach(k=>{if(!seen.has(k)&&((ST.mats[k].items||[]).length||(ST.mats[k].work||[]).length))seen.set(k,ST.mats[k].n);});
+  return [...seen].map(([key,name])=>({key,name}));
+}
+function matTotals(items){
+  const map=new Map();
+  (items||[]).forEach(it=>{const p=parseMat(it.t);if(!p||!p.key)return;const e=map.get(p.key)||{q:0,n:p.name};e.q+=p.q;map.set(p.key,e);});
+  return [...map.values()];
+}
+let MJ=[];
+function tidyWork(t){
+  let s=' '+String(t||'')+' ';
+  s=s.replace(/\b(um+|uh+|uhm|euh+|you know|basically|okay so|ok so|so yeah)\b[,]?/gi,' ');
+  return s.split(/\b(?:and then|then|after that|afterwards|also|et ensuite|ensuite|puis|et après|après)\b|[.;]/i)
+    .map(p=>p.replace(/\s+/g,' ').replace(/^[\s,\-–]+|[\s,]+$/g,'').trim())
+    .filter(p=>p.length>2).map(p=>p.charAt(0).toUpperCase()+p.slice(1));
+}
+function jobEntry(j){ST.mats=ST.mats||{};const e=ST.mats[j.key]||(ST.mats[j.key]={n:j.name,items:[],work:[]});e.n=j.name;e.items=e.items||[];e.work=e.work||[];e.wby=e.wby||[];while(e.wby.length<e.work.length)e.wby.push('');return e;}
+function renderMats(){
+  ST.mats=ST.mats||{};
+  const el=document.getElementById('matlist');if(!el)return;
+  const keep={};MJ.forEach((j,i)=>{['mi_','wi_'].forEach(p=>{const inp=document.getElementById(p+i);if(inp&&inp.value)keep[p+j.key]=inp.value;});});
+  MJ=matsJobs();
+  if(!MJ.length){el.innerHTML='<div class="mhint" style="border:none">Enter a project / client name in the grid above and its box will appear here.</div>';return;}
+  el.innerHTML=MJ.map((j,i)=>{
+    const e=ST.mats[j.key]||{items:[],work:[]};const items=e.items||[],work=e.work||[];
+    const tot=matTotals(items);
+    return `<div class="mjob"><div class="mjn">${x(j.name)}</div>
+      <button class="btn" id="qb_${i}" style="font-size:.62rem;padding:7px 10px;margin-bottom:2px" onclick="copyQB(${i})">Copy this week</button> <button class="btn" id="qa_${i}" style="font-size:.62rem;padding:7px 10px;margin-bottom:2px" onclick="copyQBAll(${i})">Copy all weeks</button>
+      <div class="msec">WORK DONE</div>
+      ${work.map((w,n)=>`<div class="wk"><span>• ${x(w)}${(e.wby&&e.wby[n])?' <small style="color:#777">('+x(e.wby[n])+')</small>':''}</span><button onclick="delWork(${i},${n})">×</button></div>`).join('')}
+      <div class="mrow"><input id="wi_${i}" type="text" placeholder="What was done…" value="${x(keep['wi_'+j.key]||'')}" onkeydown="if(event.key==='Enter'){addWorkFrom(${i});}">
+        <button id="wm_${i}" onclick="micWork(${i})">🎤</button><button onclick="addWorkFrom(${i})">Add</button></div>
+      <div class="msec">MATERIALS USED</div>
+      ${tot.length?`<div class="mtot">${tot.map(t=>fmtQ(t.q)+' × '+x(t.n)).join('<br>')}</div>`:'<div style="font-size:.75rem;color:#888">None yet.</div>'}
+      <div class="mrow"><input id="mi_${i}" type="text" placeholder="e.g. 2 rolls of tape" value="${x(keep['mi_'+j.key]||'')}" onkeydown="if(event.key==='Enter'){addMatFrom(${i});}">
+        <button id="mm_${i}" onclick="micMat(${i})">🎤</button><button onclick="addMatFrom(${i})">Add</button></div>
+      ${items.length?`<details><summary>Fix an entry (${items.length})</summary>${items.map((it,n)=>`<div class="mit"><span>${x(it.t)}${it.by?' <small style="color:#777">('+x(it.by)+')</small>':''}</span><button onclick="delMat(${i},${n})">×</button></div>`).join('')}</details>`:''}
+    </div>`;
+  }).join('');
+  MJ.forEach((j,i)=>{
+    if(RECID==='m:'+j.key){const b=document.getElementById('mm_'+i);if(b)b.classList.add('on');}
+    if(RECID==='w:'+j.key){const b=document.getElementById('wm_'+i);if(b)b.classList.add('on');}
+  });
+}
+function addMat(i,text){
+  const j=MJ[i];if(!j)return;
+  const parts=String(text).split(/[;,\n]|\s+and\s+(?=\d)/i).map(p=>p.trim()).filter(Boolean);
+  if(!parts.length)return;
+  const e=jobEntry(j);parts.forEach(p=>e.items.push({t:p.replace(/[.!]+$/,'')}));
+  silentSave();renderMats();
+}
+function addMatFrom(i){const inp=document.getElementById('mi_'+i);if(!inp)return;const v=inp.value;inp.value='';addMat(i,v);}
+function delMat(i,n){const j=MJ[i];if(!j||!ST.mats[j.key])return;ST.mats[j.key].items.splice(n,1);silentSave();renderMats();}
+function addWork(i,text){
+  const j=MJ[i];if(!j)return;const parts=tidyWork(text);if(!parts.length)return;
+  const e=jobEntry(j);parts.forEach(p=>{e.work.push(p);e.wby.push('');});silentSave();renderMats();
+}
+function addWorkFrom(i){const inp=document.getElementById('wi_'+i);if(!inp)return;const v=inp.value;inp.value='';addWork(i,v);}
+function delWork(i,n){const j=MJ[i];if(!j||!ST.mats[j.key])return;ST.mats[j.key].work.splice(n,1);if(ST.mats[j.key].wby)ST.mats[j.key].wby.splice(n,1);silentSave();renderMats();}
+function micMat(i){
+  const j=MJ[i];if(!j)return;const key=j.key;
+  startDictation('m:'+key,t=>{const idx=MJ.findIndex(m=>m.key===key);if(idx>=0)addMat(idx,t);},
+    on=>{const idx=MJ.findIndex(m=>m.key===key);const b=document.getElementById('mm_'+idx);if(b)b.classList.toggle('on',on);});
+}
+function micWork(i){
+  const j=MJ[i];if(!j)return;const key=j.key;
+  startDictation('w:'+key,t=>{const idx=MJ.findIndex(m=>m.key===key);if(idx>=0)addWork(idx,t);},
+    on=>{const idx=MJ.findIndex(m=>m.key===key);const b=document.getElementById('wm_'+idx);if(b)b.classList.toggle('on',on);});
+}
+function copyText(t,btn,label){
+  const done=()=>{if(btn){btn.textContent='Copied ✓';setTimeout(()=>btn.textContent=label,1800);}};
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(done).catch(()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){}ta.remove();});
+}
+function qbBlock(st,key,jk,name){
+  const s=new Date(key+'T12:00:00'),en=new Date(s);en.setDate(s.getDate()+6);
+  const e=(st.mats&&st.mats[jk])||{};
+  let hrs=0;(st.workers||[]).forEach(w=>w.rows.forEach(r=>{if(jobKey(r.proj)===jk)hrs+=r.hrs.reduce((a,v)=>a+(pf(v)||0),0);}));
+  const w=e.work||[],m=matTotals(e.items||[]);
+  if(!w.length&&!m.length&&!hrs)return '';
+  let t=name+' - week of '+fmtS(s)+' to '+fmtS(en)+', '+en.getFullYear()+'\n';
+  if(w.length)t+='\nWork completed:\n'+w.map(v=>'- '+v).join('\n')+'\n';
+  if(m.length)t+='\nMaterials:\n'+m.map(v=>'- '+fmtQ(v.q)+' x '+v.n).join('\n')+'\n';
+  if(hrs)t+='\nLabour: '+fmtQ(hrs)+' hours\n';
+  return t.trim();
+}
+function copyQBAll(i){
+  const j=MJ[i];if(!j)return;silentSave();
+  const all=JSON.parse(localStorage.getItem('wm_v5')||'[]').filter(w=>w.key&&w.ST).sort((a,b)=>a.key<b.key?-1:1);
+  const blocks=all.map(w=>qbBlock(w.ST,w.key,j.key,j.name)).filter(Boolean);
+  if(!blocks.length){alert('No saved weeks for '+j.name+' yet.');return;}
+  copyText(blocks.join('\n\n----------\n\n'),document.getElementById('qa_'+i),'Copy all weeks');
+}
+function copyQB(i){
+  const j=MJ[i];if(!j)return;
+  const e=ST.mats[j.key]||{};
+  const s=getSun(woff),en=new Date(s);en.setDate(s.getDate()+6);
+  let hrs=0;ST.workers.forEach(w=>w.rows.forEach(r=>{if(jobKey(r.proj)===j.key)hrs+=r.hrs.reduce((a,v)=>a+(pf(v)||0),0);}));
+  let t=j.name+' - week of '+fmtS(s)+' to '+fmtS(en)+', '+en.getFullYear()+'\n';
+  const w=e.work||[],m=matTotals(e.items||[]);
+  if(w.length)t+='\nWork completed:\n'+w.map(v=>'- '+v).join('\n')+'\n';
+  if(m.length)t+='\nMaterials:\n'+m.map(v=>'- '+fmtQ(v.q)+' x '+v.n).join('\n')+'\n';
+  if(hrs)t+='\nLabour: '+fmtQ(hrs)+' hours\n';
+  copyText(t.trim(),document.getElementById('qb_'+i),'Copy this week');
+}
+function copyForClaude(){
+  let t='Please tidy these work notes for Workman Inc (construction, Montreal). For each client, rewrite the work done as a short clear bullet list and keep the materials as listed. Week: '+document.getElementById('wkLabel').textContent+'\n\n';
+  matsJobs().forEach(j=>{const e=ST.mats[j.key]||{};t+='CLIENT: '+j.name+'\nWork done (raw):\n'+((e.work||[]).map(w=>'- '+w).join('\n')||'- (none)')+'\nMaterials:\n'+(matTotals(e.items||[]).map(m=>'- '+fmtQ(m.q)+' x '+m.n).join('\n')||'- (none)')+'\n\n';});
+  if(ST.notes&&ST.notes.trim())t+='GENERAL NOTES (raw):\n'+ST.notes+'\n';
+  const done=()=>{const b=document.getElementById('cpbtn');b.textContent='Copied ✓';setTimeout(()=>b.textContent='Copy for Claude',1800);};
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(done).catch(()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){}ta.remove();});
+}
+function silentSave(){
+  try{
+    ST.notes=document.getElementById('notestxt').value;
+    const key=sunKey(woff);const s=getSun(woff),e=new Date(s);e.setDate(s.getDate()+6);
+    const data={key,lbl:fmtS(s)+' – '+fmtS(e),ST:JSON.parse(JSON.stringify(ST)),at:new Date().toISOString()};
+    const all=JSON.parse(localStorage.getItem('wm_v5')||'[]');
+    const idx=all.findIndex(w=>w.key===key);
+    if(idx>=0)all[idx]=data;else all.unshift(data);
+    localStorage.setItem('wm_v5',JSON.stringify(all));localStorage.setItem('wm_last_key',key);
+    renderSaved();
+  }catch(e){}
 }
 
 // ── Save / load ───────────────────────────────────────────────
@@ -513,6 +752,7 @@ function saveWeek(){
   localStorage.setItem('wm_v5',JSON.stringify(all));
   localStorage.setItem('wm_last_key',key);
   renderSaved();
+  if(window.crewPush)crewPush();
   const btn=event.target;btn.textContent='Saved ✓';
   setTimeout(()=>btn.textContent='Save Week',1600);
 }
@@ -521,7 +761,7 @@ function loadWeek(raw){
   // Use stored date key to calculate correct offset from today
   const key=d.key||(d.woff!==undefined ? sunKey(d.woff) : sunKey(0));
   woff=offFromKey(key);
-  ST=d.ST;
+  ST=d.ST;ST.mats=ST.mats||{};
   ST.workers.forEach(w=>{while(w.rows.length<N_ROWS)w.rows.push({proj:'',hrs:Array(7).fill('')});});
   localStorage.setItem('wm_last_key',key);
   updateWeekUI();render();window.scrollTo({top:0,behavior:'smooth'});
@@ -532,22 +772,138 @@ function delWeek(i,e){
   const all=JSON.parse(localStorage.getItem('wm_v5')||'[]');
   all.splice(i,1);localStorage.setItem('wm_v5',JSON.stringify(all));renderSaved();
 }
+function weekHrs(s){return (s.ST?.workers||[]).reduce((a,w)=>a+w.rows.reduce((b,r)=>b+r.hrs.reduce((c,hh)=>c+(pf(hh)||0),0),0),0);}
 function renderSaved(){
   const all=JSON.parse(localStorage.getItem('wm_v5')||'[]');
   const el=document.getElementById('savlist');
   if(!all.length){el.innerHTML='<div style="font-size:.73rem;color:var(--muted)">No saved weeks yet.</div>';return;}
-  el.innerHTML=all.map((s,i)=>{
-    const hrs=(s.ST?.workers||[]).reduce((a,w)=>a+w.rows.reduce((b,r)=>b+r.hrs.reduce((c,h)=>c+(pf(h)||0),0),0),0);
-    const names=(s.ST?.workers||[]).map(w=>w.name).filter(Boolean).join(', ');
-    return `<div class="sitem" onclick='loadWeek(${JSON.stringify(JSON.stringify(s))})'>
-      <div>
-        <div class="sw">${s.lbl||'Week'}</div>
-        <div class="sd">${names||'No workers'} · ${hrs} hrs</div>
-      </div>
-      <button class="btn" style="font-size:.6rem;padding:5px 9px;color:var(--red);border-color:var(--bdr)"
-        onclick="delWeek(${i},event)">Delete</button>
-    </div>`;
+  const groups={};
+  all.forEach((s,i)=>{const yr=((s.key||'').slice(0,4))||'Older';(groups[yr]=groups[yr]||[]).push({s,i});});
+  const nowYr=String(new Date().getFullYear()),viewKey=sunKey(woff),viewYr=viewKey.slice(0,4),viewMo=viewKey.slice(0,7),nowMo=sunKey(0).slice(0,7);
+  const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  el.innerHTML=Object.keys(groups).sort().reverse().map(yr=>{
+    const list=groups[yr];
+    const tot=list.reduce((a,o)=>a+weekHrs(o.s),0);
+    const open=(yr===nowYr||yr===viewYr)?' open':'';
+    const months={};list.forEach(o=>{const mk=(o.s.key||'').slice(0,7)||'x';(months[mk]=months[mk]||[]).push(o);});
+    const mhtml=Object.keys(months).sort().reverse().map(mk=>{
+      const ml=months[mk].sort((a,b)=>(b.s.key||'')<(a.s.key||'')?-1:1);
+      const mt=ml.reduce((a,o)=>a+weekHrs(o.s),0);
+      const mname=/^\d{4}-\d{2}$/.test(mk)?MN[parseInt(mk.slice(5),10)-1]:'Other';
+      const mopen=(mk===viewMo||mk===nowMo)?' open':'';
+      const rows=ml.map(({s,i})=>{
+        const names=(s.ST?.workers||[]).map(w=>w.name).filter(Boolean).join(', ');
+        return `<div class="sitem" onclick='loadWeek(${JSON.stringify(JSON.stringify(s))})'>
+          <div><div class="sw">${s.lbl||'Week'}</div><div class="sd">${x(names)||'No workers'} · ${fmtQ(weekHrs(s))} hrs</div></div>
+          <button class="btn" style="font-size:.6rem;padding:5px 9px;color:var(--red);border-color:var(--bdr)" onclick="delWeek(${i},event)">Delete</button></div>`;
+      }).join('');
+      return `<details class="mo"${mopen}><summary>${mname} — ${ml.length} week${ml.length>1?'s':''} · ${fmtQ(mt)} hrs</summary>${rows}</details>`;
+    }).join('');
+    const acts=/^\d{4}$/.test(yr)?`<div class="yact"><button class="btn" onclick="exportYear('${yr}','csv')">Save ${yr} file (Excel)</button><button class="btn" onclick="exportYear('${yr}','json')">Backup ${yr}</button></div>`:'';
+    return `<details class="yr"${open}><summary>${yr} — ${fmtQ(tot)} hrs</summary><div class="yrb">${acts}${mhtml}</div></details>`;
   }).join('');
+}
+function csvCell(v){v=String(v==null?'':v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function yearWeeks(yr){return JSON.parse(localStorage.getItem('wm_v5')||'[]').filter(w=>(w.key||'').slice(0,4)===yr).sort((a,b)=>a.key<b.key?-1:1);}
+function yearCSV(yr){
+  const wk=yearWeeks(yr),R=[],r2=n=>Math.round(n*100)/100;
+  R.push(['WORKMAN INC - TIMESHEETS '+yr]);R.push([]);
+  R.push(['HOURS DETAIL']);R.push(['Week of (Sunday)','Worker','Project / Client',...DAYS,'Total']);
+  const byW=new Map(),byP=new Map(),mats=new Map();
+  wk.forEach(w=>{
+    (w.ST.workers||[]).forEach(wo=>wo.rows.forEach(r=>{
+      const t=r.hrs.reduce((a,hh)=>a+(pf(hh)||0),0);
+      if(!r.proj&&!t)return;
+      R.push([w.key,wo.name,r.proj,...r.hrs.map(hh=>pf(hh)||''),r2(t)]);
+      byW.set(wo.name,(byW.get(wo.name)||0)+t);
+      const k=jobKey(r.proj)||'(no name)';const e=byP.get(k)||{n:r.proj||'(no name)',t:0};e.t+=t;byP.set(k,e);
+    }));
+    Object.keys(w.ST.mats||{}).forEach(k=>{
+      matTotals(w.ST.mats[k].items).forEach(e=>{
+        const key=k+'|'+e.n.toLowerCase();const m=mats.get(key)||{job:w.ST.mats[k].n,item:e.n,q:0};m.q+=e.q;mats.set(key,m);
+      });
+    });
+  });
+  R.push([]);R.push(['YEAR TOTAL BY WORKER']);R.push(['Worker','Hours']);
+  let g=0;[...byW].forEach(([n,t])=>{R.push([n,r2(t)]);g+=t;});R.push(['ALL WORKERS',r2(g)]);
+  R.push([]);R.push(['YEAR TOTAL BY PROJECT / CLIENT']);R.push(['Project / Client','Hours']);
+  [...byP.values()].sort((a,b)=>b.t-a.t).forEach(e=>R.push([e.n,r2(e.t)]));
+  R.push([]);R.push(['MATERIALS / CONSOMMABLES BY PROJECT (YEAR)']);R.push(['Project / Client','Item','Quantity']);
+  [...mats.values()].sort((a,b)=>a.job.localeCompare(b.job)).forEach(m=>R.push([m.job,m.item,r2(m.q)]));
+  R.push([]);R.push(['WORK DONE BY PROJECT']);R.push(['Week of (Sunday)','Project / Client','Work done']);
+  wk.forEach(w=>Object.keys(w.ST.mats||{}).forEach(k=>(w.ST.mats[k].work||[]).forEach(t=>R.push([w.key,w.ST.mats[k].n,t]))));
+  R.push([]);R.push(['NOTES']);R.push(['Week of (Sunday)','Notes']);
+  wk.forEach(w=>{if(w.ST.notes&&w.ST.notes.trim())R.push([w.key,w.ST.notes]);});
+  return '﻿'+R.map(r=>r.map(csvCell).join(',')).join('\r\n');
+}
+async function shareFile(name,text,type){
+  const file=new File([text],name,{type});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return;}}
+  catch(e){if(e&&e.name==='AbortError')return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),800);
+}
+function exportYear(yr,kind){
+  if(kind==='csv')shareFile('Workman-Timesheets-'+yr+'.csv',yearCSV(yr),'text/csv');
+  else shareFile('Workman-Backup-'+yr+'.json',JSON.stringify(yearWeeks(yr)),'application/json');
+}
+function decodeCrew(txt){
+  const m=String(txt).trim().match(/WMT1:([A-Za-z0-9+\/=_-]+)/);if(!m)return null;
+  try{return JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));}catch(e){return null;}
+}
+function importCrew(p){
+  if(!p||!p.worker||!p.weekKey||!Array.isArray(p.rows))throw 0;
+  const name=String(p.worker).trim(),lc=name.toLowerCase();
+  const all=JSON.parse(localStorage.getItem('wm_v5')||'[]');
+  let rec=all.find(w=>w.key===p.weekKey),st;
+  if(rec)st=rec.ST;
+  else st={workers:ST.workers.map(w=>({name:w.name,rows:mkRows()})),notes:'',mats:{}};
+  st.mats=st.mats||{};
+  let wi=st.workers.findIndex(w=>String(w.name).trim().toLowerCase()===lc);
+  if(wi<0){st.workers.push({name:name,rows:mkRows()});wi=st.workers.length-1;}
+  const rows=p.rows.slice(0,N_ROWS).map(r=>({proj:String(r.proj||''),hrs:Array.from({length:7},(_,d)=>String((r.hrs||[])[d]||''))}));
+  while(rows.length<N_ROWS)rows.push({proj:'',hrs:Array(7).fill('')});
+  st.workers[wi].rows=rows;
+  // remove this worker's earlier work/materials, then add the new ones
+  Object.keys(st.mats).forEach(k=>{
+    const e=st.mats[k];e.wby=e.wby||[];while(e.wby.length<(e.work||[]).length)e.wby.push('');
+    const w2=[],b2=[];(e.work||[]).forEach((t,n)=>{if(String(e.wby[n]).toLowerCase()!==lc){w2.push(t);b2.push(e.wby[n]);}});
+    e.work=w2;e.wby=b2;e.items=(e.items||[]).filter(it=>String(it.by||'').toLowerCase()!==lc);
+  });
+  (p.jobs||[]).forEach(jb=>{
+    const k=jobKey(jb.proj);if(!k)return;
+    const e=st.mats[k]||(st.mats[k]={n:String(jb.proj).trim(),items:[],work:[],wby:[]});
+    (jb.work||[]).forEach(t=>{e.work.push(String(t));e.wby.push(name);});
+    (jb.items||[]).forEach(t=>e.items.push({t:String(t),by:name}));
+  });
+  const s=new Date(p.weekKey+'T12:00:00'),en=new Date(s);en.setDate(s.getDate()+6);
+  const data={key:p.weekKey,lbl:fmtS(s)+' – '+fmtS(en),ST:JSON.parse(JSON.stringify(st)),at:new Date().toISOString()};
+  const i=all.findIndex(w=>w.key===p.weekKey);if(i>=0)all[i]=data;else all.unshift(data);
+  localStorage.setItem('wm_v5',JSON.stringify(all));
+  if(sunKey(woff)===p.weekKey){ST=st;ST.workers.forEach(w=>{while(w.rows.length<N_ROWS)w.rows.push({proj:'',hrs:Array(7).fill('')});});render();}
+  renderSaved();
+  return name+' - week of '+fmtS(s);
+}
+function pasteCrew(){
+  const t=prompt('Paste the code your employee sent you:');if(!t)return;
+  try{const p=decodeCrew(t);alert('Imported '+importCrew(p));}catch(e){alert('That is not a valid employee code.');}
+}
+function importBackup(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      if(/WMT1:/.test(rd.result)){alert('Imported '+importCrew(decodeCrew(rd.result)));inp.value='';return;}
+      const inc=JSON.parse(rd.result);if(!Array.isArray(inc))throw 0;
+      const all=JSON.parse(localStorage.getItem('wm_v5')||'[]');let n=0;
+      inc.forEach(w=>{if(!w||!w.key||!w.ST)return;const i=all.findIndex(a=>a.key===w.key);
+        if(i<0){all.push(w);n++;}else if((w.at||'')>(all[i].at||'')){all[i]=w;n++;}});
+      localStorage.setItem('wm_v5',JSON.stringify(all));renderSaved();
+      alert('Imported '+n+' week(s).');
+    }catch(e){alert('That file is not a Workman backup.');}
+    inp.value='';
+  };
+  rd.readAsText(f);
 }
 
 // ── Export ────────────────────────────────────────────────────
@@ -570,6 +926,71 @@ if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.navigator.standalone&&
   document.getElementById('ib').classList.add('on');
 
 // ── Escape helper ─────────────────────────────────────────────
+
+// ── PRINT (works in iPhone home-screen app; does not rely on window.print of the main page) ──
+function buildPrintHTML(){
+  const ta=document.getElementById('notestxt'); if(ta) ST.notes=ta.value;
+  const logo=(document.querySelector('.topbar img')||{}).src||'';
+  const lbl=document.getElementById('wkLabel').textContent;
+  const f=n=>n?(Math.round(n*100)/100):'';
+  let body='';
+  ST.workers.forEach(w=>{
+    const dt=DAYS.map((_,di)=>w.rows.reduce((a,r)=>a+(pf(r.hrs[di])||0),0));
+    const gr=dt.reduce((a,b)=>a+b,0);
+    body+=`<div class="w"><div class="wn">WORKER / OUVRIER: <b>${x(w.name)}</b></div><table><tr><th class="p">PROJECT / CLIENT</th>${DAYS.map(d=>`<th>${d}</th>`).join('')}<th>TOTAL</th></tr>`;
+    w.rows.forEach(r=>{const rt=r.hrs.reduce((a,h)=>a+(pf(h)||0),0);
+      body+=`<tr><td class="p">${x(r.proj)}</td>${r.hrs.map(h=>`<td>${x(h||'')}</td>`).join('')}<td><b>${f(rt)}</b></td></tr>`;});
+    body+=`<tr class="t"><td class="p">DAY TOTAL</td>${dt.map(t=>`<td>${f(t)}</td>`).join('')}<td>${f(gr)}</td></tr></table></div>`;
+  });
+  const notes=x(ST.notes||'').replace(/\n/g,'<br>');
+  let mh='';
+  const mj=matsJobs().map(j=>{const e=(ST.mats&&ST.mats[j.key])||{};return {j,w:e.work||[],t:matTotals(e.items||[])};}).filter(o=>o.w.length||o.t.length);
+  if(mj.length)mh='<div class="n"><b>WORK DONE &amp; MATERIALS BY JOB / TRAVAUX ET MATÉRIAUX</b>'+mj.map(o=>`<div style="margin:6px 0 8px"><b>${x(o.j.name)}</b>${o.w.length?'<ul style="margin:2px 0 2px 18px;padding:0">'+o.w.map(w=>'<li>'+x(w)+'</li>').join('')+'</ul>':''}${o.t.length?'<div>Materials: '+o.t.map(e=>fmtQ(e.q)+' × '+x(e.n)).join(' &nbsp;·&nbsp; ')+'</div>':''}</div>`).join('')+'</div>';
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Workman Timesheet ${x(lbl)}</title><style>
+@page{size:landscape;margin:9mm}
+*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;margin:0;padding:8px;font-size:12px}
+.h{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #000;padding-bottom:5px;margin-bottom:8px}
+.h img{height:48px}.h div{text-align:right;font-size:13px}
+.w{margin-bottom:8px;break-inside:avoid;page-break-inside:avoid}.wn{font-size:13px;margin-bottom:3px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{border:1px solid #000;padding:3px 2px;text-align:center;height:21px;overflow:hidden;font-size:12px}
+th{font-size:10px}th.p,td.p{width:30%;text-align:left;padding-left:5px}tr.t td{font-weight:bold;border-top:2px solid #000}
+.n{border:1px solid #000;margin-top:6px;padding:6px 8px;min-height:60px;line-height:1.5;break-inside:avoid}
+.n b{display:block;font-size:11px;margin-bottom:3px}
+.f{margin-top:12px;display:flex;gap:20px;font-size:11px}.f span{flex:1;border-top:1px solid #000;padding-top:3px}
+</style></head><body>
+<div class="h"><img src="${logo}"><div><b>WEEK / SEMAINE</b><br>${x(lbl)}<br><span style="font-size:10px">RBQ 5682-5797-01</span></div></div>
+${body}${mh}<div class="n"><b>NOTES / REMARQUES</b>${notes}</div>
+<div class="f"><span>Date</span><span>Supervisor</span><span>Signature</span></div></body></html>`;
+}
+function printSheet(){
+  try{saveWeek();}catch(e){}
+  const html=buildPrintHTML();
+  let ov=document.getElementById('pvov'); if(ov) ov.remove();
+  ov=document.createElement('div'); ov.id='pvov';
+  ov.style.cssText='position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)';
+  ov.innerHTML='<div style="display:flex;gap:8px;padding:8px;border-bottom:1px solid #000;background:#f2f2f2">'+
+   '<button id="pvp" style="flex:1;font-size:16px;padding:12px;font-weight:bold">🖨 Print</button>'+
+   '<button id="pvs" style="flex:1;font-size:16px;padding:12px">Share / Save PDF</button>'+
+   '<button id="pvc" style="flex:1;font-size:16px;padding:12px">Close</button></div>'+
+   '<iframe id="pvf" style="flex:1;border:0;width:100%"></iframe>';
+  document.body.appendChild(ov);
+  const fr=document.getElementById('pvf'); fr.srcdoc=html;
+  document.getElementById('pvc').onclick=()=>ov.remove();
+  document.getElementById('pvp').onclick=()=>{
+    try{fr.contentWindow.focus();fr.contentWindow.print();}catch(e){
+      const w=window.open('','_blank'); if(w){w.document.write(html);w.document.close();setTimeout(()=>w.print(),400);}
+      else alert('Print is blocked. Tap Share / Save PDF instead.');}
+  };
+  document.getElementById('pvs').onclick=async()=>{
+    const file=new File([html],'Workman-Timesheet.html',{type:'text/html'});
+    try{
+      if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Workman Timesheet'});return;}
+    }catch(e){if(e&&e.name==='AbortError')return;}
+    const w=window.open(URL.createObjectURL(new Blob([html],{type:'text/html'})),'_blank');
+    if(!w)alert('Could not open. Try the Print button.');
+  };
+}
 function x(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
 // ── Init ──────────────────────────────────────────────────────
@@ -585,6 +1006,136 @@ if (_thisWeek) {
 updateWeekUI();
 render();
 renderSaved();
+function checkYearEnd(){
+  try{
+    const nowYr=new Date().getFullYear();
+    const all=JSON.parse(localStorage.getItem('wm_v5')||'[]');
+    const yrs=[...new Set(all.map(w=>parseInt((w.key||'').slice(0,4),10)).filter(y=>y&&y<nowYr))].sort();
+    const y=yrs.find(v=>!localStorage.getItem('wm_closed_'+v));
+    if(!y)return;
+    const ys=String(y);
+    if(!localStorage.getItem('wm_archive_'+ys))localStorage.setItem('wm_archive_'+ys,JSON.stringify(yearWeeks(ys)));
+    const el=document.getElementById('yeb');
+    el.innerHTML='<b>'+ys+' is wrapped up.</b><br>Your '+ys+' weeks are closed and stored under '+ys+' in Saved Weeks. Save the year file now, so you have a copy outside the phone. New weeks go into '+nowYr+' automatically.<div class="yact" style="margin-top:8px"><button class="btn" onclick="exportYear(\''+ys+'\',\'csv\')">Save '+ys+' file</button><button class="btn" onclick="closeYear(\''+ys+'\')">Done</button></div>';
+    el.classList.add('on');
+  }catch(e){}
+}
+function closeYear(ys){try{localStorage.setItem('wm_closed_'+ys,'1');}catch(e){}document.getElementById('yeb').classList.remove('on');checkYearEnd();}
+checkYearEnd();
+
+// ── Crew sync (Firebase REST) ─────────────────────────────────
+const FBK='AIzaSyBnNnPHx_esqgyJeBvFKJbjnsLhMOIdEhs',FBB='https://firestore.googleapis.com/v1/projects/workman-timesheets/databases/(default)/documents';
+const CREW_URL='https://alexreidworkman-debug.github.io/Timesheet/crew.html?k=';
+let FA=null;try{FA=JSON.parse(localStorage.getItem('wm_fb')||'null');}catch(e){}
+let CREW=[],crewMsg='',crewBusy=false;
+function fbSave(){try{localStorage.setItem('wm_fb',JSON.stringify(FA));}catch(e){}}
+async function fbSignIn(email,pw){
+  const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+FBK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email,password:pw,returnSecureToken:true})});
+  const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||'sign-in failed');
+  FA={email:email,id:j.idToken,ref:j.refreshToken,exp:Date.now()+(parseInt(j.expiresIn,10)-120)*1000};fbSave();
+}
+async function fbTok(){
+  if(!FA)throw new Error('signed out');
+  if(Date.now()<FA.exp)return FA.id;
+  const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+FBK,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(FA.ref)});
+  const j=await r.json();if(!r.ok)throw new Error('session expired');
+  FA.id=j.id_token;FA.ref=j.refresh_token||FA.ref;FA.exp=Date.now()+(parseInt(j.expires_in,10)-120)*1000;fbSave();return FA.id;
+}
+async function fbReq(path,method,body){
+  const t=await fbTok();
+  const r=await fetch(path.indexOf('http')===0?path:FBB+path,{method:method||'GET',headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  if(!r.ok&&!(method==='DELETE'&&r.status===404)){const j=await r.json().catch(()=>({}));throw new Error((j.error&&j.error.message)||('http '+r.status));}
+  return r.status===204?{}:r.json().catch(()=>({}));
+}
+function fbOut(){FA=null;try{localStorage.removeItem('wm_fb');}catch(e){}CREW=[];crewMsg='';renderCrew();}
+function newKey(){const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('');}
+function esc2(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+async function crewLoad(){
+  const j=await fbReq('/crew?pageSize=100');
+  CREW=(j.documents||[]).map(d=>({k:d.name.split('/').pop(),name:(d.fields.name||{}).stringValue||'',active:!!(d.fields.active||{}).booleanValue}));
+  CREW.sort((a,b)=>a.name.localeCompare(b.name));
+}
+function pickWeeks(){
+  // project names per week from saved weeks (last ~10 weeks and all future)
+  const all=JSON.parse(localStorage.getItem('wm_v5')||'[]'),out={};
+  const cut=new Date();cut.setDate(cut.getDate()-70);const ck=cut.toISOString().slice(0,10);
+  all.forEach(w=>{if(w.key<ck)return;const names=[],seen={};
+    ((w.ST&&w.ST.workers)||[]).forEach(wk=>wk.rows.forEach(r=>{const n=String(r.proj||'').trim(),kk=n.toLowerCase();if(n&&!seen[kk]){seen[kk]=1;names.push(n);}}));
+    if(names.length)out[w.key]=names;});
+  return out;
+}
+async function pushPick(c){
+  const wk=pickWeeks(),f={};
+  Object.keys(wk).forEach(k=>{f[k]={arrayValue:{values:wk[k].map(n=>({stringValue:n}))}};});
+  await fbReq('/pick/'+c.k,'PATCH',{fields:{name:{stringValue:c.name},weeks:{mapValue:{fields:f}}}});
+}
+async function crewPush(){
+  if(!FA)return;
+  try{if(!CREW.length)await crewLoad();for(const c of CREW)if(c.active)await pushPick(c);crewMsg='Project names sent to your crew ✓';}
+  catch(e){crewMsg='Could not send project names: '+e.message;}
+  renderCrew();
+}
+async function crewAdd(){
+  const inp=document.getElementById('crewnm');const nm=(inp.value||'').trim().slice(0,30);if(!nm)return;
+  try{const k=newKey();
+    await fbReq('/crew/'+k+'?updateMask.fieldPaths=name&updateMask.fieldPaths=active','PATCH',{fields:{name:{stringValue:nm},active:{booleanValue:true}}});
+    const c={k:k,name:nm,active:true};await pushPick(c);CREW.push(c);inp.value='';crewMsg='Added '+nm+'. Send them their link below.';
+  }catch(e){crewMsg='Could not add: '+e.message;}
+  renderCrew();
+}
+async function crewDel(k){
+  const c=CREW.find(x=>x.k===k);if(!c||!confirm('Remove '+c.name+'? Their link stops working right away. Their past hours stay in your saved weeks.'))return;
+  try{await fbReq('/crew/'+k,'DELETE');await fbReq('/pick/'+k,'DELETE');CREW=CREW.filter(x=>x.k!==k);crewMsg=c.name+' removed.';}
+  catch(e){crewMsg='Could not remove: '+e.message;}
+  renderCrew();
+}
+async function crewLink(k){
+  const c=CREW.find(x=>x.k===k);if(!c)return;const url=CREW_URL+k;
+  const text='Hi '+c.name+', this is your personal Workman timesheet link. Open it in Safari, then tap Share > Add to Home Screen. Do not share it with anyone.\n'+url;
+  try{if(navigator.share){await navigator.share({text:text});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+  try{await navigator.clipboard.writeText(text);crewMsg='Link copied for '+c.name+'. Paste it in a text message.';}catch(e){prompt('Copy this link:',text);}
+  renderCrew();
+}
+async function crewSyncNow(quiet){
+  if(!FA||crewBusy)return;crewBusy=true;
+  try{
+    if(!CREW.length)await crewLoad();
+    const nm={};CREW.forEach(c=>nm[c.k]=c.name);
+    const j=await fbReq(FBB+':runQuery','POST',{structuredQuery:{from:[{collectionId:'weeks',allDescendants:true}]}});
+    const seen=JSON.parse(localStorage.getItem('wm_fb_seen')||'{}');let n=0,names=[];
+    for(const row of (j||[])){
+      const d=row.document;if(!d)continue;const parts=d.name.split('/'),wk=parts.pop();parts.pop();const k=parts.pop();
+      const upd=(d.fields.updated||{}).stringValue||'';if(seen[k+'/'+wk]===upd)continue;
+      let p;try{p=JSON.parse(d.fields.json.stringValue);}catch(e){continue;}
+      if(!nm[k])continue; // removed employee
+      p.worker=nm[k];p.weekKey=wk;
+      try{importCrew(p);seen[k+'/'+wk]=upd;n++;if(names.indexOf(nm[k])<0)names.push(nm[k]);}catch(e){}
+    }
+    localStorage.setItem('wm_fb_seen',JSON.stringify(seen));
+    if(!quiet||n)crewMsg=n?('New from crew: '+names.join(', ')+' ✓'):'Up to date ✓ '+new Date().toLocaleTimeString('en-CA',{hour:'numeric',minute:'2-digit'});
+  }catch(e){if(!quiet)crewMsg='Could not check: '+e.message;}
+  crewBusy=false;renderCrew();
+}
+async function crewLogin(){
+  const em=document.getElementById('fbem').value.trim(),pw=document.getElementById('fbpw').value;
+  try{await fbSignIn(em,pw);crewMsg='Signed in ✓';await crewLoad();renderCrew();crewSyncNow();}
+  catch(e){crewMsg='Sign-in failed: '+e.message;renderCrew();}
+}
+function renderCrew(){
+  const el=document.getElementById('crewbox');if(!el)return;
+  let h='<div class="savttl">👥 Crew (auto-sync)</div>';
+  if(!FA){
+    h+='<div class="mhint" style="border:none">Sign in once on this phone to get your crew\'s hours automatically.</div><input id="fbem" type="email" value="workmanmtl@gmail.com" style="width:100%;margin:4px 0;padding:8px;font-size:16px;border:1.5px solid #999;border-radius:6px"><input id="fbpw" type="password" placeholder="Password" style="width:100%;margin:4px 0;padding:8px;font-size:16px;border:1.5px solid #999;border-radius:6px"><button class="btn bd" onclick="crewLogin()">Sign in</button>';
+  }else{
+    h+=CREW.map(c=>'<div style="display:flex;align-items:center;gap:6px;margin:6px 0"><b style="flex:1">'+esc2(c.name)+'</b><button class="btn" onclick="crewLink(\''+c.k+'\')">Send link</button><button class="btn" onclick="crewDel(\''+c.k+'\')">Remove</button></div>').join('')||'<div class="mhint" style="border:none">No employees yet.</div>';
+    h+='<div style="display:flex;gap:6px;margin-top:8px"><input id="crewnm" placeholder="New employee name" style="flex:1;padding:8px;font-size:16px;border:1.5px solid #999;border-radius:6px"><button class="btn bd" onclick="crewAdd()">Add</button></div>';
+    h+='<div style="margin-top:8px"><button class="btn" onclick="crewSyncNow()">Check for new hours</button> <button class="btn" onclick="crewPush()">Send project names</button> <button class="btn" onclick="fbOut()">Sign out</button></div>';
+  }
+  if(crewMsg)h+='<div class="mhint" style="border:none;margin-top:6px">'+esc2(crewMsg)+'</div>';
+  el.innerHTML=h;
+}
+renderCrew();
+if(FA){crewLoad().then(()=>{renderCrew();crewSyncNow(true);}).catch(()=>{});setInterval(()=>{if(!document.hidden)crewSyncNow(true);},45000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)crewSyncNow(true);});}
 </script>
 </body>
 </html>
